@@ -17,6 +17,12 @@ The synthetic-history benchmark supplies 1,000 or 5,000 consecutive assistant-re
 
 The replay benchmark captures a `FunctionModel` stream of 1,000 or 5,000 chunks, each containing 256 characters. Capture happens outside measurement. The test measures `CompletedStreamedResponse` replay through completion and checks its final response, not live generation or network latency.
 
+## XML prompt formatting
+
+`test_format_as_xml.py` measures the public `format_as_xml` function with lists of 256 or 4,096 records, using dataclasses and Pydantic models. Each record contains text requiring XML escaping and a nested list. The workloads cover metadata disabled, metadata on every field, and metadata on the first occurrence only. Large workloads run only under CodSpeed.
+
+Fixtures construct the records, independent expected XML, and warm up the formatter outside measurement. The measured call includes metadata extraction, traversal, escaping, and serialization. Complete output comparisons check record counts, nested values, escaping, and metadata repetition without timing thresholds. These workloads establish a baseline; they do not claim a performance improvement.
+
 ## Evaluation curves
 
 ```sh
