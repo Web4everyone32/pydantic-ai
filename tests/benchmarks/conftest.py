@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -67,7 +68,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     # This executes only in the benchmark/test context, never in the token-bearing classifier job.
     result = subprocess.run(
         [
-            'bash',
+            shutil.which('bash') or 'bash',
             '-e',
             '-c',
             classifier + '\nuncovered=0\nfor filename; do\n'

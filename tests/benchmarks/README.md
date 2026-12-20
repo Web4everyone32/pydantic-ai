@@ -57,6 +57,8 @@ This executes the extracted function only in the benchmark/test process. The tok
 
 Check the dependencies with the workflow's installation and a correctness run:
 
+On Windows, put Git Bash's `bin` directory ahead of the WSL launcher on `PATH`. The dependency audit resolves Bash from `PATH` before launching the classifier.
+
 ```sh
 uv sync --frozen
 uv run pytest tests/benchmarks

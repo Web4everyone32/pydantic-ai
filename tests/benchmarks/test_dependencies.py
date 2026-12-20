@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -15,6 +17,29 @@ from tests.benchmarks import conftest
 def blockbuster_enabled() -> bool:
     """Keep BlockBuster's unused CLI and harness imports out of the dependency audit."""
     return False
+
+
+def test_dependency_guard_uses_the_bash_selected_by_path(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Model Windows' System32-before-PATH lookup; no provider request exercises process selection."""
+    selected_bash = shutil.which('bash')
+    assert selected_bash is not None
+    original_run = subprocess.run
+
+    def run(command: list[str], *, text: bool, capture_output: bool, check: bool) -> subprocess.CompletedProcess[str]:
+        if command[0] == 'bash':
+            return subprocess.CompletedProcess(command, 1, stdout='', stderr='A different Bash was launched')
+        assert command[0] == selected_bash
+        return original_run(command, text=text, capture_output=capture_output, check=check)
+
+    monkeypatch.setattr(conftest.subprocess, 'run', run)
+    module = ModuleType('loaded_dependency')
+    root = Path(__file__).resolve().parents[2]
+    module.__file__ = str(root / 'pydantic_ai_slim/pydantic_ai/models/function.py')
+    monkeypatch.setattr(conftest, 'sys', SimpleNamespace(modules={'loaded': module}))
+    monkeypatch.setattr(request.config, 'args', [str(root / 'tests/benchmarks')])
+    conftest.pytest_sessionfinish(request.session)
 
 
 @pytest.mark.parametrize(
