@@ -19,7 +19,7 @@ The replay benchmark captures a `FunctionModel` stream of 1,000 or 5,000 chunks,
 
 ## XML prompt formatting
 
-`test_format_as_xml.py` measures the public `format_as_xml` function with lists of 256 or 4,096 records, using dataclasses and Pydantic models. Each record contains text requiring XML escaping and a nested list. The workloads cover metadata disabled, metadata on every field, and metadata on the first occurrence only. Large workloads run only under CodSpeed.
+`test_format_as_xml.py` measures the public `format_as_xml` function with lists of 256 or 4,096 records, using dataclasses and Pydantic models. Each record contains text requiring XML escaping and a nested list. The workloads cover metadata disabled, metadata on every occurrence of `label`, and metadata on its first occurrence only. Large workloads run only under CodSpeed.
 
 Fixtures construct the records, independent expected XML, and warm up the formatter outside measurement. The measured call includes metadata extraction, traversal, escaping, and serialization. Complete output comparisons check record counts, nested values, escaping, and metadata repetition without timing thresholds. These workloads establish a baseline; they do not claim a performance improvement.
 

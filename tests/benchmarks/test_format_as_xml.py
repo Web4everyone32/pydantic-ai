@@ -22,18 +22,23 @@ class ModelRecord(BaseModel):
     values: list[int]
 
 
+Record = DataclassRecord | ModelRecord
+MetadataMode = Literal['once'] | bool
+XmlWorkload = tuple[list[Record], str]
+
+
 @pytest.fixture
 def blockbuster_enabled() -> bool:
     return False
 
 
 @pytest.fixture(params=[DataclassRecord, ModelRecord], ids=['dataclass', 'model'])
-def record_type(request: pytest.FixtureRequest) -> type[DataclassRecord] | type[ModelRecord]:
+def record_type(request: pytest.FixtureRequest) -> type[Record]:
     return request.param
 
 
 @pytest.fixture(params=[False, True, 'once'], ids=['no-metadata', 'all-metadata', 'metadata-once'])
-def field_info(request: pytest.FixtureRequest) -> Literal['once'] | bool:
+def field_info(request: pytest.FixtureRequest) -> MetadataMode:
     return request.param
 
 
@@ -45,10 +50,10 @@ def field_info(request: pytest.FixtureRequest) -> Literal['once'] | bool:
 )
 def xml_workload(
     request: pytest.FixtureRequest,
-    record_type: type[DataclassRecord] | type[ModelRecord],
-    field_info: Literal['once'] | bool,
-) -> tuple[list[DataclassRecord | ModelRecord], str]:
-    records: list[DataclassRecord | ModelRecord] = []
+    record_type: type[Record],
+    field_info: MetadataMode,
+) -> XmlWorkload:
+    records: list[Record] = []
     elements: list[str] = []
     tag = record_type.__name__
     for i in range(request.param):
@@ -66,8 +71,6 @@ def xml_workload(
     return records, '<records>' + ''.join(elements) + '</records>'
 
 
-def test_format_as_xml(
-    xml_workload: tuple[list[DataclassRecord | ModelRecord], str], field_info: Literal['once'] | bool
-) -> None:
+def test_format_as_xml(xml_workload: XmlWorkload, field_info: MetadataMode) -> None:
     records, expected = xml_workload
     assert format_as_xml(records, root_tag='records', indent=None, include_field_info=field_info) == expected
