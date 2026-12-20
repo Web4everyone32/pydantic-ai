@@ -19,20 +19,29 @@ def blockbuster_enabled() -> bool:
     return False
 
 
+@pytest.mark.parametrize(
+    ('resolved_bash', 'expected_executable'),
+    [('/selected Bash/bin/bash', '/selected Bash/bin/bash'), (None, 'bash')],
+)
 def test_dependency_guard_uses_the_bash_selected_by_path(
-    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+    resolved_bash: str | None,
+    expected_executable: str,
 ) -> None:
-    """Model Windows' System32-before-PATH lookup; no provider request exercises process selection."""
-    selected_bash = shutil.which('bash')
-    assert selected_bash is not None
+    """Model process selection and fallback before running the real classifier; no provider uses this path."""
+    available_bash = shutil.which('bash') or 'bash'
     original_run = subprocess.run
 
-    def run(command: list[str], *, text: bool, capture_output: bool, check: bool) -> subprocess.CompletedProcess[str]:
-        if command[0] == 'bash':
-            return subprocess.CompletedProcess(command, 1, stdout='', stderr='A different Bash was launched')
-        assert command[0] == selected_bash
-        return original_run(command, text=text, capture_output=capture_output, check=check)
+    def which(executable: str) -> str | None:
+        assert executable == 'bash'
+        return resolved_bash
 
+    def run(command: list[str], *, text: bool, capture_output: bool, check: bool) -> subprocess.CompletedProcess[str]:
+        assert command[0] == expected_executable
+        return original_run([available_bash, *command[1:]], text=text, capture_output=capture_output, check=check)
+
+    monkeypatch.setattr(conftest.shutil, 'which', which)
     monkeypatch.setattr(conftest.subprocess, 'run', run)
     module = ModuleType('loaded_dependency')
     root = Path(__file__).resolve().parents[2]
